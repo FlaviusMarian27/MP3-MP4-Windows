@@ -628,6 +628,21 @@ class MainWindow(QMainWindow):
 if __name__ == "__main__":
     app = QApplication(sys.argv)
 
+    # ── Verifica ffmpeg ───────────────────────────────────────────────────────
+    import shutil
+    if not shutil.which("ffmpeg"):
+        from PySide6.QtWidgets import QMessageBox
+        msg = QMessageBox()
+        msg.setWindowTitle("ffmpeg lipseste")
+        msg.setIcon(QMessageBox.Warning)
+        msg.setText(
+            "<b>ffmpeg nu este instalat sau nu e in PATH.</b><br><br>"
+            "Conversia in MP3/MP4 necesita ffmpeg.<br>"
+            "Descarca-l de la <a href='https://ffmpeg.org/download.html'>ffmpeg.org</a> "
+            "si adauga-l in PATH, apoi reporneste aplicatia."
+        )
+        msg.exec()
+
     font = QFont("Segoe UI", 11)
     app.setFont(font)
     app.setStyleSheet(QSS)

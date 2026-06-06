@@ -3,106 +3,82 @@ chcp 65001 >nul 2>&1
 cls
 
 echo =======================================
-echo          YTMP3 Downloader
+echo           YTMP3 Downloader
 echo =======================================
 echo.
 
-:: Retinem calea folderului curent
 set "CALE=%~dp0"
 set "SETUP_DONE=%CALE%.setup_done"
+set "PY=py"
 
-:: Daca setup e gata, porneste direct
-if exist "%SETUP_DONE%" (
-    echo Pornesc aplicatia...
-    python "%CALE%app.py"
-    if %errorlevel% neq 0 (
-        echo.
-        echo [EROARE] Aplicatia s-a inchis cu eroare. Se reia setup-ul la urmatoarea rulare.
-        del "%SETUP_DONE%" >nul 2>&1
-        pause
-    )
-    exit /b 0
-)
+if exist "%SETUP_DONE%" goto :ruleaza
 
 echo Prima rulare - instalare dependinte...
 echo.
 
-:: ── 1. Python ───────────────────────────────────────────────
-echo [1/5] Verific Python...
-python --version >nul 2>&1
-if %errorlevel% neq 0 (
-    echo       Python nu e gasit. Deschid pagina de download...
+echo [1/3] Actualizez pip...
+%PY% -m pip install --upgrade pip -q --no-warn-script-location
+
+echo [2/3] Instalez yt-dlp...
+%PY% -m pip install --upgrade yt-dlp -q --no-warn-script-location
+
+echo [3/3] Instalez PySide6...
+echo       Te rog asteapta 1-2 minute, chiar daca pare ca sta pe loc...
+%PY% -m pip install PySide6 -q --no-warn-script-location
+if errorlevel 1 goto :err_pyside
+
+:verifica_ffmpeg
+if not exist "%CALE%ffmpeg.exe" (
     echo.
-    echo       INSTALEAZA Python de la: https://www.python.org/downloads/
-    echo       IMPORTANT: Bifeaza "Add Python to PATH" la instalare!
-    echo       Dupa instalare, inchide aceasta fereastra si ruleaza din nou pornire.bat
+    echo [ATENTIE] ffmpeg.exe nu este in folder! 
+    echo Nu uita sa il descarci si sa il pui langa aplicatie.
     echo.
-    start https://www.python.org/downloads/
-    pause
-    exit /b 1
 )
-python --version
 
-:: ── 2. pip ──────────────────────────────────────────────────
-echo [2/5] Actualizez pip...
-python -m pip install --upgrade pip -q
-echo       pip OK
+:shortcut
+echo Creez iconita si scurtatura...
 
-:: ── 3. yt-dlp ───────────────────────────────────────────────
-echo [3/5] Instalez yt-dlp...
-python -m pip install --upgrade yt-dlp
-echo       yt-dlp OK
+set "SC=%TEMP%\ytmp3_setup.vbs"
+set "APP=%CALE%app.py"
+set "ICO=%CALE%icon.svg"
 
-:: ── 4. PySide6 ──────────────────────────────────────────────
-echo [4/5] Instalez PySide6 (interfata grafica)...
-echo       Aceasta poate dura 2-5 minute, te rog asteapta...
-python -m pip install PySide6
-if %errorlevel% neq 0 (
-    echo.
-    echo [EROARE] PySide6 nu s-a instalat!
-    echo Incearca sa rulezi din nou pornire.bat
-    pause
-    exit /b 1
-)
-echo       PySide6 OK
+:: Folosim ^& pentru a nu bloca consola CMD a Windows-ului
+echo Dim fso, oShell, sDesktop, oSC > "%SC%"
+echo Set fso = CreateObject("Scripting.FileSystemObject") >> "%SC%"
+echo Set oShell = CreateObject("WScript.Shell") >> "%SC%"
 
-:: ── 5. Iconita ───────────────────────────────────────────────
-echo [5/5] Generez iconita...
-if not exist "%CALE%icon.svg" (
-    python -c "open(r'%CALE%icon.svg','w').write('<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\"><rect width=\"256\" height=\"256\" rx=\"64\" fill=\"#a81cff\"/><path d=\"M96 72 L196 128 L96 184 Z\" fill=\"white\"/></svg>')"
-)
-echo       Iconita OK
+echo Dim svgPath >> "%SC%"
+echo svgPath = "%CALE%icon.svg" >> "%SC%"
+echo If Not fso.FileExists(svgPath) Then >> "%SC%"
+echo     Dim svgContent >> "%SC%"
+echo     svgContent = "<svg xmlns=" ^& Chr(34) ^& "http://www.w3.org/2000/svg" ^& Chr(34) ^& " viewBox=" ^& Chr(34) ^& "0 0 256 256" ^& Chr(34) ^& "><rect width=" ^& Chr(34) ^& "256" ^& Chr(34) ^& " height=" ^& Chr(34) ^& "256" ^& Chr(34) ^& " rx=" ^& Chr(34) ^& "64" ^& Chr(34) ^& " fill=" ^& Chr(34) ^& "#a81cff" ^& Chr(34) ^& "/><path d=" ^& Chr(34) ^& "M96 72 L196 128 L96 184 Z" ^& Chr(34) ^& " fill=" ^& Chr(34) ^& "white" ^& Chr(34) ^& "/></svg>" >> "%SC%"
+echo     Dim f : Set f = fso.CreateTextFile(svgPath, True) >> "%SC%"
+echo     f.Write svgContent >> "%SC%"
+echo     f.Close >> "%SC%"
+echo End If >> "%SC%"
 
-:: ── Shortcut Desktop ─────────────────────────────────────────
-python -m pip install pywin32 -q >nul 2>&1
-python -c "
-import os, sys
-try:
-    from win32com.client import Dispatch
-    shell = Dispatch('WScript.Shell')
-    desktop = shell.SpecialFolders('Desktop')
-    sc = shell.CreateShortCut(os.path.join(desktop, 'YTMP3 Downloader.lnk'))
-    sc.Targetpath = sys.executable
-    sc.Arguments = r'\"' + r'%CALE%app.py' + r'\"'
-    sc.WorkingDirectory = r'%CALE%'
-    sc.save()
-    print('      Scurtatura pe Desktop creata')
-except Exception as e:
-    print('      Scurtatura nu s-a creat:', e)
-" 2>nul
+echo sDesktop = oShell.SpecialFolders("Desktop") >> "%SC%"
+echo Set oSC = oShell.CreateShortcut(sDesktop ^& "\YTMP3 Downloader.lnk") >> "%SC%"
+echo oSC.TargetPath = "pyw.exe" >> "%SC%"
+echo oSC.Arguments = Chr(34) ^& "%APP%" ^& Chr(34) >> "%SC%"
+echo oSC.WorkingDirectory = "%CALE%" >> "%SC%"
+echo oSC.IconLocation = "%ICO%" >> "%SC%"
+echo oSC.Save >> "%SC%"
 
-:: ── Gata ─────────────────────────────────────────────────────
+cscript //nologo "%SC%"
+del "%SC%" >nul 2>&1
+
 echo: > "%SETUP_DONE%"
 echo.
-echo =======================================
-echo   Setup complet! Pornesc aplicatia...
-echo =======================================
+echo Setup complet! Pornesc aplicatia...
 echo.
 
-python "%CALE%app.py"
-if %errorlevel% neq 0 (
-    echo.
-    echo [EROARE] Aplicatia s-a inchis cu eroare.
-    del "%SETUP_DONE%" >nul 2>&1
-    pause
-)
+:ruleaza
+:: Folosim start "" pyw ca fereastra neagra de terminal sa se inchida definitiv dupa pornire
+start "" pyw "%CALE%app.py"
+exit /b 0
+
+:err_pyside
+echo [EROARE] PySide6 nu s-a instalat! Verifica internetul.
+pause
+exit /b 1
