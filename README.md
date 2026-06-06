@@ -1,46 +1,125 @@
-# MP3-MP4-Windows 🎵
+# 🎵 YTMP3 Downloader
 
-A simple and ad-free Python GUI application to download YouTube videos as MP3/MP4 for Windows.
+Un utilitar simplu și eficient pentru descărcarea conținutului audio de pe YouTube, dezvoltat în **Python** folosind **PySide6** pentru interfața grafică.
 
-## ✨ Features
-* **User-Friendly Interface:** Modern dark-mode GUI built with PySide6.
-* **Two Formats:** Download as audio (MP3) or video (MP4).
-* **Portable Setup:** Uses a local FFmpeg binary to avoid complex system PATH configurations.
-* **Auto-Setup:** Automatically installs dependencies and creates a clean Desktop shortcut.
+---
 
-## ⚙️ Prerequisites (Crucial Step)
-Before running the application, ensure you have the following:
+## ✨ Funcționalități
 
-1. **Python 3:** Download it from the [Microsoft Store](https://apps.microsoft.com/detail/9pjpw5ldxlz5) or [python.org](https://www.python.org/downloads/). Make sure to check "Add Python to PATH" during installation.
-2. **FFmpeg (Required for MP3 conversion):** FFmpeg does not install like a regular program. You just need to download its core file and place it in this folder. Here is the step-by-step guide:
-   * Go to the official download page: [gyan.dev/ffmpeg/builds/](https://www.gyan.dev/ffmpeg/builds/)
-   * Scroll down to the **"release builds"** section (or look at the left-side menu).
-   * Click and download the `.zip` file (e.g., `ffmpeg-release-essentials.zip`).
-   * Right-click the downloaded `.zip` file and select **"Extract All..."**.
-   * Open the newly extracted folder and go inside the **`bin`** folder.
-   * Right-click the **`ffmpeg.exe`** file and select **Copy**.
-   * Go to this project's main folder (where `app.py` is located), right-click in an empty space, and select **Paste**.
+* Interfață grafică modernă și ușor de utilizat
+* Descărcare audio direct de pe YouTube
+* Configurare complet automată
+* Instalare automată a dependențelor necesare
+* Configurare automată FFmpeg
+* Creare automată a unei scurtături pe Desktop
+* Lansare rapidă fără configurări suplimentare
 
-## 🚀 Installation & First Run
-1. Download and extract this entire project folder to your PC.
-2. Make sure you have placed `ffmpeg.exe` in the folder as explained above.
-3. Double-click the **`pornire.bat`** file.
-4. A command prompt will open and automatically install the required Python libraries. 
-   > **Note:** The PySide6 installation can take up to 2-5 minutes depending on your internet speed. The screen might look frozen, but it is downloading in the background. Please be patient.
-5. Once the setup is complete, the script will generate an icon, place a shortcut on your Desktop, and launch the application.
+---
 
-## 🎓 Mini-Tutorial: How to Use the App
-Using the YTMP3 Downloader is incredibly simple! Here is your step-by-step guide:
+## 🚀 Instalare și Utilizare
 
-1. **Find your video:** Go to YouTube, find the song or video you want, and copy its link (URL) from the top address bar.
-2. **Open the app:** Double-click the purple "YTMP3 Downloader" shortcut on your Desktop.
-3. **Paste the link:** Click the "📋 Paste" button inside the app to insert your YouTube link.
-4. **Choose format:** Select **MP3** if you only want the audio (music/podcasts) or **MP4** if you want the full video.
-5. **Choose destination:** By default, files go to your `Downloads` folder. You can click "Schimbă" (Change) to save them somewhere else.
-6. **Download:** Click the big "Descarcă ➔" button. A progress bar will show you the status, and you'll get a green success message when it's done!
+Proiectul este conceput pentru a funcționa complet automat, fără instalări manuale.
 
-## 📁 Project Structure
-* `app.py` - The graphical user interface (GUI) logic.
-* `procesare.py` - The core download engine powered by `yt-dlp`.
-* `pornire.bat` - The automated Windows setup and launch script.
-* `icon.svg` - The vector icon generated automatically during setup.
+### 1. Descarcă proiectul
+
+Asigură-te că ai descărcat întregul folder al aplicației.
+
+### 2. Rulează aplicația
+
+Dă dublu-click pe:
+
+```bat
+pornire.bat
+```
+
+### 3. Configurare automată
+
+La prima rulare, scriptul va:
+
+* Detecta și instala automat Python (dacă este necesar)
+* Instala toate librăriile necesare:
+
+  * PySide6
+  * yt-dlp
+* Descărca și configura FFmpeg
+* Pregăti mediul de execuție
+* Crea o scurtătură pe Desktop pentru acces rapid
+
+După finalizarea procesului, aplicația este gata de utilizare.
+
+---
+
+## 🔄 Resetare și Depanare
+
+Dacă întâmpini probleme sau dorești să refaci instalarea de la zero, poți utiliza scriptul de resetare.
+
+Rulează:
+
+```bat
+reset.bat
+```
+
+Acesta va:
+
+* Închide toate procesele Python active
+* Șterge fișierul de configurare local
+* Permite reinstalarea completă la următoarea pornire
+
+După resetare, rulează din nou:
+
+```bat
+pornire.bat
+```
+
+pentru a recrea mediul de lucru.
+
+---
+
+## 📋 Cerințe de Sistem
+
+### Sistem de operare
+
+* Windows 10
+* Windows 11
+
+### Alte cerințe
+
+* Conexiune la internet activă la prima rulare
+* Permisiuni standard de utilizator
+
+---
+
+## ⚙️ Tehnologii Utilizate
+
+* Python
+* PySide6
+* yt-dlp
+* FFmpeg
+
+---
+
+## 💡 Note
+
+* Aplicația rulează în fundal folosind `pythonw.exe`.
+* Toate fișierele temporare generate în timpul instalării sunt eliminate automat.
+* Configurarea inițială este necesară o singură dată.
+* După instalare, aplicația poate fi lansată direct din scurtătura creată pe Desktop.
+
+---
+
+## 🛠 Conținut recomandat pentru `reset.bat`
+
+```bat
+@echo off
+taskkill /F /IM python.exe /T >nul 2>&1
+taskkill /F /IM pythonw.exe /T >nul 2>&1
+del /q "%~dp0.setup_done" >nul 2>&1
+echo Reset complet. Ruleaza pornire.bat pentru reinstalare.
+pause
+```
+
+---
+
+## 📄 Licență
+
+Acest proiect este distribuit conform licenței specificate în repository.
