@@ -9,60 +9,99 @@ echo.
 
 set "CALE=%~dp0"
 set "SETUP_DONE=%CALE%.setup_done"
-set "PY=py"
 
 if exist "%SETUP_DONE%" goto :ruleaza
 
-echo Prima rulare - instalare dependinte...
+echo Prima rulare - configurare complet automata...
 echo.
 
-echo [1/3] Actualizez pip...
-%PY% -m pip install --upgrade pip -q --no-warn-script-location
+:: --- 1. Cautam Python sau il instalam de la zero ---
+set "PY_EXE="
+set "PYW_EXE="
 
-echo [2/3] Instalez yt-dlp...
-%PY% -m pip install --upgrade yt-dlp -q --no-warn-script-location
-
-echo [3/3] Instalez PySide6...
-echo       Te rog asteapta 1-2 minute, chiar daca pare ca sta pe loc...
-%PY% -m pip install PySide6 -q --no-warn-script-location
-if errorlevel 1 goto :err_pyside
-
-:verifica_ffmpeg
-if not exist "%CALE%ffmpeg.exe" (
-    echo.
-    echo [ATENTIE] ffmpeg.exe nu este in folder! 
-    echo Nu uita sa il descarci si sa il pui langa aplicatie.
-    echo.
+py --version >nul 2>&1
+if not errorlevel 1 (
+    set "PY_EXE=py"
+    set "PYW_EXE=pyw"
+    goto :py_gasit
 )
 
-:shortcut
-echo Creez iconita si scurtatura...
+set "LOCAL_PY=%LOCALAPPDATA%\Programs\Python\Python312\python.exe"
+set "LOCAL_PYW=%LOCALAPPDATA%\Programs\Python\Python312\pythonw.exe"
 
+if exist "%LOCAL_PY%" (
+    set "PY_EXE=%LOCAL_PY%"
+    set "PYW_EXE=%LOCAL_PYW%"
+    goto :py_gasit
+)
+
+echo [1/5] Python nu a fost gasit. Il descarc si il instalez automat...
+curl -L -o "%TEMP%\python_installer.exe" "https://www.python.org/ftp/python/3.12.4/python-3.12.4-amd64.exe" --silent
+"%TEMP%\python_installer.exe" /quiet InstallAllUsers=0 PrependPath=1 Include_pip=1 Include_test=0
+del /q "%TEMP%\python_installer.exe" >nul 2>&1
+
+set "PY_EXE=%LOCALAPPDATA%\Programs\Python\Python312\python.exe"
+set "PYW_EXE=%LOCALAPPDATA%\Programs\Python\Python312\pythonw.exe"
+
+if not exist "%PY_EXE%" (
+    echo [EROARE] Instalarea Python a esuat! Verifica conexiunea la internet sau antivirusul.
+    pause
+    exit /b 1
+)
+
+:py_gasit
+echo [1/5] Python configurat OK!
+
+:: --- 2. Instalare Biblioteci ---
+echo [2/5] Instalez dependintele yt-dlp si PySide6...
+"%PY_EXE%" -m pip install --upgrade pip yt-dlp PySide6 -q --no-warn-script-location
+if errorlevel 1 goto :err_pyside
+
+:: --- 3. Descarcare Automata FFmpeg ---
+:verifica_ffmpeg
+if not exist "%CALE%ffmpeg.exe" (
+    echo [3/5] FFmpeg lipseste. Il descarc din sursa oficiala...
+    curl -L -o "%TEMP%\ffmpeg.zip" "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip" --silent
+    powershell -Command "Expand-Archive -Force -Path '%TEMP%\ffmpeg.zip' -DestinationPath '%TEMP%\ffmpeg_ext'; Copy-Item -Path '%TEMP%\ffmpeg_ext\*\bin\ffmpeg.exe' -Destination '%CALE%ffmpeg.exe'"
+    rmdir /s /q "%TEMP%\ffmpeg_ext" >nul 2>&1
+    del /q "%TEMP%\ffmpeg.zip" >nul 2>&1
+) else (
+    echo [3/5] FFmpeg local gasit OK!
+)
+
+:: --- 4. Pregatire Iconite ---
+echo [4/5] Pregatesc iconitele grafice...
+
+:: a) Generam SVG-ul mov pentru designul din interiorul aplicatiei
+if not exist "%CALE%icon.svg" (
+    echo ^<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"^>^<rect width="256" height="256" rx="64" fill="#a81cff"/^>^<path d="M96 72 L196 128 L96 184 Z" fill="white"/^>^</svg^> > "%CALE%icon.svg"
+)
+
+:: b) Descarcam iconita oficiala YouTube (.ico) direct de pe site-ul lor pentru Desktop!
+if not exist "%CALE%icon.ico" (
+    curl -L -o "%CALE%icon.ico" "https://www.youtube.com/favicon.ico" --silent
+)
+
+:: --- 5. Crearea Scurtaturii pe Desktop ---
+echo [5/5] Creez scurtatura pe Desktop...
 set "SC=%TEMP%\ytmp3_setup.vbs"
 set "APP=%CALE%app.py"
-set "ICO=%CALE%icon.svg"
+set "ICO_DESKTOP=%CALE%icon.ico"
 
-:: Folosim ^& pentru a nu bloca consola CMD a Windows-ului
 echo Dim fso, oShell, sDesktop, oSC > "%SC%"
 echo Set fso = CreateObject("Scripting.FileSystemObject") >> "%SC%"
 echo Set oShell = CreateObject("WScript.Shell") >> "%SC%"
 
-echo Dim svgPath >> "%SC%"
-echo svgPath = "%CALE%icon.svg" >> "%SC%"
-echo If Not fso.FileExists(svgPath) Then >> "%SC%"
-echo     Dim svgContent >> "%SC%"
-echo     svgContent = "<svg xmlns=" ^& Chr(34) ^& "http://www.w3.org/2000/svg" ^& Chr(34) ^& " viewBox=" ^& Chr(34) ^& "0 0 256 256" ^& Chr(34) ^& "><rect width=" ^& Chr(34) ^& "256" ^& Chr(34) ^& " height=" ^& Chr(34) ^& "256" ^& Chr(34) ^& " rx=" ^& Chr(34) ^& "64" ^& Chr(34) ^& " fill=" ^& Chr(34) ^& "#a81cff" ^& Chr(34) ^& "/><path d=" ^& Chr(34) ^& "M96 72 L196 128 L96 184 Z" ^& Chr(34) ^& " fill=" ^& Chr(34) ^& "white" ^& Chr(34) ^& "/></svg>" >> "%SC%"
-echo     Dim f : Set f = fso.CreateTextFile(svgPath, True) >> "%SC%"
-echo     f.Write svgContent >> "%SC%"
-echo     f.Close >> "%SC%"
-echo End If >> "%SC%"
-
 echo sDesktop = oShell.SpecialFolders("Desktop") >> "%SC%"
-echo Set oSC = oShell.CreateShortcut(sDesktop ^& "\YTMP3 Downloader.lnk") >> "%SC%"
-echo oSC.TargetPath = "pyw.exe" >> "%SC%"
+echo Set oSC = oShell.CreateShortcut(sDesktop ^& "\YTMP3.lnk") >> "%SC%"
+echo oSC.TargetPath = "%PYW_EXE%" >> "%SC%"
 echo oSC.Arguments = Chr(34) ^& "%APP%" ^& Chr(34) >> "%SC%"
 echo oSC.WorkingDirectory = "%CALE%" >> "%SC%"
-echo oSC.IconLocation = "%ICO%" >> "%SC%"
+
+echo If fso.FileExists("%ICO_DESKTOP%") Then >> "%SC%"
+echo     oSC.IconLocation = "%ICO_DESKTOP%, 0" >> "%SC%"
+echo End If >> "%SC%"
+
 echo oSC.Save >> "%SC%"
 
 cscript //nologo "%SC%"
@@ -70,15 +109,21 @@ del "%SC%" >nul 2>&1
 
 echo: > "%SETUP_DONE%"
 echo.
+echo =======================================
 echo Setup complet! Pornesc aplicatia...
+echo =======================================
 echo.
 
 :ruleaza
-:: Folosim start "" pyw ca fereastra neagra de terminal sa se inchida definitiv dupa pornire
-start "" pyw "%CALE%app.py"
+set "PYW_EXE=pyw"
+if exist "%LOCALAPPDATA%\Programs\Python\Python312\pythonw.exe" (
+    set "PYW_EXE=%LOCALAPPDATA%\Programs\Python\Python312\pythonw.exe"
+)
+
+start "" "%PYW_EXE%" "%CALE%app.py"
 exit /b 0
 
 :err_pyside
-echo [EROARE] PySide6 nu s-a instalat! Verifica internetul.
+echo [EROARE] Descarcarea pachetelor a esuat! Verifica internetul.
 pause
 exit /b 1
