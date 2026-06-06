@@ -1,124 +1,134 @@
 @echo off
-chcp 65001 >nul
+chcp 65001 >nul 2>&1
 cls
 
-echo ╔══════════════════════════════════════╗
-echo ║         YTMP3 Downloader             ║
-echo ║    YouTube → MP3/MP4 · Rapid · Local ║
-echo ╚══════════════════════════════════════╝
+echo =======================================
+echo          YTMP3 Downloader
+echo    YouTube - MP3/MP4 - Rapid - Local
+echo =======================================
 echo.
 
 set "CALE=%~dp0"
 set "SETUP_DONE=%CALE%.setup_done"
 
-:: ── Daca setup e gata, porneste direct ──────────────────────
+:: Daca setup e gata, porneste direct
 if exist "%SETUP_DONE%" (
-    echo ^>  Pornesc aplicatia...
+    echo Pornesc aplicatia...
     python "%CALE%app.py"
     if %errorlevel% neq 0 (
         echo.
         echo [EROARE] Aplicatia s-a inchis cu eroare.
+        del "%SETUP_DONE%" >nul 2>&1
         pause
     )
     exit /b 0
 )
 
-echo ^⚙  Prima rulare - se instaleaza tot ce e necesar...
-echo    ^(data viitoare va porni instant^)
+echo Prima rulare - se instaleaza tot ce e necesar...
+echo Data viitoare va porni instant.
 echo.
 
 set ERORI=0
 
 :: ── 1. Python ───────────────────────────────────────────────
-echo   [*] Verific Python...
+echo [*] Verific Python...
 python --version >nul 2>&1
 if %errorlevel% neq 0 (
-    echo   [*] Python nu e instalat. Descarc automat...
-    
-    :: Incearca winget intai (Windows 10/11 modern)
+    echo [*] Python nu e instalat. Incerc prin winget...
     winget install Python.Python.3.11 --silent --accept-package-agreements --accept-source-agreements >nul 2>&1
     
-    :: Verifica din nou
+    :: Refresham PATH
+    call refreshenv >nul 2>&1
+    set "PATH=%PATH%;%LOCALAPPDATA%\Programs\Python\Python311;%LOCALAPPDATA%\Programs\Python\Python311\Scripts"
+    
     python --version >nul 2>&1
     if %errorlevel% neq 0 (
-        echo   [!] Nu am putut instala Python automat.
+        echo [!] Nu am putut instala Python automat.
         echo.
-        echo       Instaleaza manual de la:
-        echo       https://www.python.org/downloads/
-        echo.
-        echo       IMPORTANT: Bifeaza "Add Python to PATH"
+        echo     Instaleaza manual de la: https://www.python.org/downloads/
+        echo     IMPORTANT: Bifeaza "Add Python to PATH" la instalare!
         echo.
         start https://www.python.org/downloads/
         pause
         exit /b 1
     )
 )
-for /f "tokens=2" %%v in ('python --version 2^>^&1') do echo   [OK] Python %%v
+for /f "tokens=*" %%v in ('python --version 2^>^&1') do echo [OK] %%v
 
-:: ── 2. pip ──────────────────────────────────────────────────
-python -m pip --version >nul 2>&1
-if %errorlevel% neq 0 (
-    echo   [*] Instalez pip...
-    python -m ensurepip --upgrade >nul 2>&1
-)
+:: ── 2. pip upgrade ──────────────────────────────────────────
+echo [*] Actualizez pip...
 python -m pip install --upgrade pip -q >nul 2>&1
-echo   [OK] pip OK
+echo [OK] pip OK
 
 :: ── 3. ffmpeg ───────────────────────────────────────────────
-echo   [*] Verific ffmpeg...
+echo [*] Verific ffmpeg...
 ffmpeg -version >nul 2>&1
 if %errorlevel% neq 0 (
-    echo   [*] Instalez ffmpeg prin winget...
+    echo [*] Instalez ffmpeg prin winget...
     winget install Gyan.FFmpeg --silent --accept-package-agreements --accept-source-agreements >nul 2>&1
     
-    :: Refresham PATH pentru sesiunea curenta
-    for /f "tokens=*" %%p in ('where ffmpeg 2^>nul') do set "FFMPEG_PATH=%%p"
+    :: Adaugam ffmpeg in PATH pentru sesiunea curenta
+    set "PATH=%PATH%;C:\ffmpeg\bin;%ProgramFiles%\ffmpeg\bin"
     
     ffmpeg -version >nul 2>&1
     if %errorlevel% neq 0 (
-        echo   [*] winget nu a mers, incerc prin pip...
-        python -m pip install ffmpeg-downloader -q >nul 2>&1
-        python -c "import ffmpeg_downloader as ffd; ffd.download()" >nul 2>&1
+        echo [*] winget nu a mers, incerc ffmpeg-python...
+        python -m pip install ffmpeg-python -q >nul 2>&1
     )
 )
-echo   [OK] ffmpeg OK
+echo [OK] ffmpeg OK
 
 :: ── 4. yt-dlp ───────────────────────────────────────────────
-echo   [*] Instalez/actualizez yt-dlp...
-python -c "import yt_dlp" >nul 2>&1
+echo [*] Instalez yt-dlp...
+python -m pip install --upgrade yt-dlp -q
 if %errorlevel% neq 0 (
-    python -m pip install yt-dlp -q
+    echo [EROARE] yt-dlp nu s-a instalat!
+    set /a ERORI+=1
+) else (
+    echo [OK] yt-dlp OK
 )
-python -m pip install --upgrade yt-dlp -q >nul 2>&1
-echo   [OK] yt-dlp OK
 
 :: ── 5. PySide6 ──────────────────────────────────────────────
-echo   [*] Verific PySide6 ^(interfata grafica^)...
-python -c "import PySide6" >nul 2>&1
+echo [*] Instalez PySide6 - poate dura 2-3 minute...
+python -m pip install PySide6 -q
 if %errorlevel% neq 0 (
-    echo   [*] Instalez PySide6 ^(poate dura 1-2 minute^)...
-    python -m pip install PySide6 -q
+    echo [*] Prima incercare esuat, incerc din nou...
+    python -m pip install PySide6 --no-cache-dir
     if %errorlevel% neq 0 (
-        echo   [X] PySide6 nu s-a putut instala.
+        echo [EROARE] PySide6 nu s-a putut instala!
         set /a ERORI+=1
+    ) else (
+        echo [OK] PySide6 OK
     )
+) else (
+    echo [OK] PySide6 OK
 )
-echo   [OK] PySide6 OK
 
-:: ── 6. Iconita SVG ──────────────────────────────────────────
+:: Verificare explicita
+python -c "import PySide6; print('[OK] PySide6 verificat:', PySide6.__version__)"
+if %errorlevel% neq 0 (
+    echo [EROARE] PySide6 nu functioneaza dupa instalare!
+    set /a ERORI+=1
+)
+
+:: ── 6. Iconita ───────────────────────────────────────────────
+echo [*] Generez iconita...
 if not exist "%CALE%icon.svg" (
-    echo   [*] Generez iconita...
-    (
-        echo ^<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"^>
-        echo   ^<rect width="256" height="256" rx="64" fill="#a81cff"/^>
-        echo   ^<path d="M96 72 L196 128 L96 184 Z" fill="white"/^>
-        echo ^</svg^>
-    ) > "%CALE%icon.svg"
+    python -c "
+content = '''<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 256 256\">
+  <rect width=\"256\" height=\"256\" rx=\"64\" fill=\"#a81cff\"/>
+  <path d=\"M96 72 L196 128 L96 184 Z\" fill=\"white\"/>
+</svg>'''
+with open(r'%CALE%icon.svg', 'w') as f:
+    f.write(content)
+print('[OK] Iconita creata')
+"
 )
-echo   [OK] Iconita OK
+echo [OK] Iconita OK
 
-:: ── 7. Scurtatura pe Desktop ────────────────────────────────
-echo   [*] Creez scurtatura pe Desktop...
+:: ── 7. Shortcut pe Desktop ──────────────────────────────────
+echo [*] Creez scurtatura pe Desktop...
+python -m pip install pywin32 -q >nul 2>&1
 python -c "
 import os, sys
 try:
@@ -127,61 +137,42 @@ try:
     desktop = shell.SpecialFolders('Desktop')
     sc = shell.CreateShortCut(os.path.join(desktop, 'YTMP3 Downloader.lnk'))
     sc.Targetpath = sys.executable
-    sc.Arguments = '\"' + r'%CALE%app.py' + '\"'
+    sc.Arguments = r'\"' + r'%CALE%app.py' + r'\"'
     sc.WorkingDirectory = r'%CALE%'
     sc.Description = 'YTMP3 - Descarca muzica de pe YouTube'
     sc.save()
-    print('ok')
+    print('[OK] Scurtatura pe Desktop creata')
 except Exception as e:
-    print('skip:', e)
-" 2>nul
+    print('[!] Scurtatura nu s-a creat:', e)
+"
 
-:: Daca win32com nu e disponibil, instalam si incercam din nou
-python -c "from win32com.client import Dispatch" >nul 2>&1
-if %errorlevel% neq 0 (
-    python -m pip install pywin32 -q >nul 2>&1
-    python -c "
-import os, sys
-try:
-    from win32com.client import Dispatch
-    shell = Dispatch('WScript.Shell')
-    desktop = shell.SpecialFolders('Desktop')
-    sc = shell.CreateShortCut(os.path.join(desktop, 'YTMP3 Downloader.lnk'))
-    sc.Targetpath = sys.executable
-    sc.Arguments = '\"' + r'%CALE%app.py' + '\"'
-    sc.WorkingDirectory = r'%CALE%'
-    sc.Description = 'YTMP3 - Descarca muzica de pe YouTube'
-    sc.save()
-except Exception:
-    pass
-" 2>nul
-)
-echo   [OK] Scurtatura pe Desktop creata
-
-:: ── Verificare finala ────────────────────────────────────────
+:: ── Rezultat final ───────────────────────────────────────────
 echo.
 if %ERORI% gtr 0 (
-    echo   ⚠  Setup terminat cu %ERORI% erori.
-    echo      Aplicatia poate sa nu functioneze corect.
+    echo [!] Setup terminat cu %ERORI% erori.
+    echo     Verifica mesajele de mai sus.
     echo.
-    set /p CONTINUA="   Vrei sa incerc sa pornesc oricum? (y/n): "
-    if /i not "%CONTINUA%"=="y" exit /b 1
+    set /p CONTINUA="Vrei sa incerc sa pornesc oricum? (y/n): "
+    if /i not "%CONTINUA%"=="y" (
+        pause
+        exit /b 1
+    )
 ) else (
     echo: > "%SETUP_DONE%"
-    echo ╔══════════════════════════════════════╗
-    echo ║   Setup complet! Totul e pregatit.   ║
-    echo ║   Data viitoare porneste instant.    ║
-    echo ╚══════════════════════════════════════╝
+    echo =======================================
+    echo    Setup complet! Totul e pregatit.
+    echo    Data viitoare porneste instant.
+    echo =======================================
 )
 
 echo.
-echo ^>  Pornesc aplicatia...
+echo Pornesc aplicatia...
 echo.
 
 python "%CALE%app.py"
 if %errorlevel% neq 0 (
     echo.
-    echo [EROARE] Aplicatia s-a inchis cu o eroare.
+    echo [EROARE] Aplicatia s-a inchis cu eroare.
     del "%SETUP_DONE%" >nul 2>&1
     pause
 )
