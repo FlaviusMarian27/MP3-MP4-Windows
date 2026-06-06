@@ -8,20 +8,26 @@ A simple and ad-free Python GUI application to download YouTube videos as MP3/MP
 * **Portable Setup:** Uses a local FFmpeg binary to avoid complex system PATH configurations.
 * **Auto-Setup:** Automatically installs dependencies and creates a clean Desktop shortcut.
 
-## ⚙️ Prerequisites
+## ⚙️ Prerequisites (Crucial Step)
 Before running the application, ensure you have the following:
 
-1. **Python 3:** Download it from the [Microsoft Store](https://apps.microsoft.com/detail/9pjpw5ldxlz5) or [python.org](https://www.python.org/downloads/). Make sure to check "Add Python to PATH" during installation if using the official installer.
-2. **FFmpeg (Crucial for MP3 conversion):** * Download the latest FFmpeg build for Windows (e.g., from [gyan.dev](https://www.gyan.dev/ffmpeg/builds/)).
-   * Extract the archive, locate the `ffmpeg.exe` file inside the `bin` folder.
-   * Place **`ffmpeg.exe` directly into this project's folder** (next to `app.py`).
+1. **Python 3:** Download it from the [Microsoft Store](https://apps.microsoft.com/detail/9pjpw5ldxlz5) or [python.org](https://www.python.org/downloads/). Make sure to check "Add Python to PATH" during installation.
+2. **FFmpeg (Required for MP3 conversion):** FFmpeg does not install like a regular program. You just need to download its core file and place it in this folder. Here is the step-by-step guide:
+   * Go to the official download page: [gyan.dev/ffmpeg/builds/](https://www.gyan.dev/ffmpeg/builds/)
+   * Scroll down to the **"release builds"** section (or look at the left-side menu).
+   * Click and download the `.zip` file (e.g., `ffmpeg-release-essentials.zip`).
+   * Right-click the downloaded `.zip` file and select **"Extract All..."**.
+   * Open the newly extracted folder and go inside the **`bin`** folder.
+   * Right-click the **`ffmpeg.exe`** file and select **Copy**.
+   * Go to this project's main folder (where `app.py` is located), right-click in an empty space, and select **Paste**.
 
 ## 🚀 Installation & First Run
 1. Download and extract this entire project folder to your PC.
-2. Double-click the **`pornire.bat`** file.
-3. A command prompt will open and automatically install the required Python libraries (`yt-dlp` and `PySide6`). 
+2. Make sure you have placed `ffmpeg.exe` in the folder as explained above.
+3. Double-click the **`pornire.bat`** file.
+4. A command prompt will open and automatically install the required Python libraries. 
    > **Note:** The PySide6 installation can take up to 2-5 minutes depending on your internet speed. The screen might look frozen, but it is downloading in the background. Please be patient.
-4. Once the setup is complete, the script will generate an icon, place a shortcut on your Desktop, and launch the application.
+5. Once the setup is complete, the script will generate an icon, place a shortcut on your Desktop, and launch the application.
 
 ## 🎓 Mini-Tutorial: How to Use the App
 Using the YTMP3 Downloader is incredibly simple! Here is your step-by-step guide:
